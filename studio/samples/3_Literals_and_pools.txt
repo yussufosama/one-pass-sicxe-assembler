@@ -1,0 +1,12 @@
+LITS    START   0
+FIRST   LDA     =C'EOF'     . first use of a literal = forward reference
+        COMP    =X'05'
+        LDX     =C'EOF'     . same text = same literal entry
+        +LDT    =X'0A'      . format 4 literal: its correction has mask 01F
+        LTORG               . pool 1: =C'EOF', =X'05', =X'0A'
+        LDA     =C'EOF'     . pool already placed: backward reference
+        &STA    =X'FF'      . new literal: goes to the pool at END
+        STA     RESULT
+        RSUB
+RESULT  RESW    1
+        END     FIRST

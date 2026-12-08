@@ -1,0 +1,12 @@
+ERRS    START   0
+FIRST   LDA     #5
+        ADDK    F,5         . format 5: register F not allowed
+        SUBK    A,300       . format 5: constant above 255
+        &LDA    #5          . format 6: # not allowed
+        &LDA    FIRST,X     . format 6: ,X not allowed
+        +CLEAR  A           . prefix on a format 2 instruction
+        FOO     A           . unknown instruction
+FIRST   RSUB                . duplicate label
+        BYTE    X'ABC'      . odd number of hex digits
+        LDA     MISSING     . never defined: error at END
+        END     FIRST

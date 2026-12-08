@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.claude/
+# built from the repo; attach it to a GitHub release instead
+submission/

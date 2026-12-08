@@ -1,0 +1,13 @@
+R1DEMO  START   0
+FIRST   LDA     COUNT       . COUNT is far below: R1 moves it to the top
+        +JSUB   WORK
+        RESB    3000        . unlabeled data never moves
+        LDA     NEAR        . NEAR must stay: moving it would break this
+        STA     BUF
+        J       @PTR
+WORK    RSUB
+NEAR    WORD    5
+COUNT   WORD    -1
+BUF     RESW    2
+PTR     WORD    BUF         . WORD with a label operand: never moved
+        END     FIRST

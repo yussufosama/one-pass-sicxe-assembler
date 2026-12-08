@@ -1,0 +1,20 @@
+FWD     START   1000
+MAIN    JSUB    INIT        . INIT is defined later: forward reference
+        +JSUB   WORK        . format 4 forward reference
+LOOP    LDA     COUNT
+        COMP    #10
+        JEQ     DONE        . DONE is used 5 times before it is defined
+        JGT     DONE
+        &J      DONE
+        +JLT    DONE
+        J       LOOP
+TABLE   WORD    DONE        . WORD with a label operand
+        WORD    INIT
+INIT    CLEAR   A
+        RSUB
+WORK    ADDK    A,1
+        STA     COUNT
+        RSUB
+DONE    J       DONE
+COUNT   WORD    0           . R1 moves this to the top: no forward reference
+        END     MAIN

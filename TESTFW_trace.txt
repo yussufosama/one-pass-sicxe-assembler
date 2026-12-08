@@ -1,0 +1,400 @@
+ONE-PASS SIC/XE ASSEMBLER - TRACE OF TESTFW.txt
+==============================================================================
+
+REARRANGEMENT REPORT (R1)
+==============================================================================
+  MSG      (source line   2: MSG BYTE C'OK')
+           -> MOVED      (already at the top, address 000000)
+  RESULT   (source line   3: RESULT RESW 1)
+           -> MOVED      (already at the top, address 000002)
+  PTR      (source line   4: PTR WORD RESULT)
+           -> NOT MOVED  (WORD whose operand is a label is never moved (it could turn a backward reference into a forward one))
+  PTR2     (source line  11: PTR2 WORD DONE)
+           -> NOT MOVED  (WORD whose operand is a label is never moved (it could turn a backward reference into a forward one))
+
+
+ASSEMBLY TRACE (state after every line of the rearranged source)
+Ref format in the tables:  address(kind,Lline)   kind = f3 | f4 | f6 | word
+==============================================================================
+
+LINE   1   LOCCTR 000000   |  TESTFW  START   0
+------------------------------------------------------------------------------
+  Object code produced:
+    (none)
+  SYMTAB:
+    (empty)
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+
+LINE   2   LOCCTR 000000 -> 000002   |  MSG     BYTE    C'OK'
+------------------------------------------------------------------------------
+  Object code produced:
+    000000: 4F4B
+  SYMTAB:
+    Name  Address  Defined  Pending references
+    ----  -------  -------  ------------------
+    MSG   000000   yes      -
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B   <-- open
+
+LINE   3   LOCCTR 000002 -> 000005   |  RESULT  RESW    1
+------------------------------------------------------------------------------
+  Object code produced:
+    (none)
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+
+LINE   4   LOCCTR 000005 -> 000008   |  PTR     WORD    RESULT
+------------------------------------------------------------------------------
+  Object code produced:
+    000005: 000002
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+
+LINE   5   LOCCTR 000008 -> 00000B   |  FIRST   LDA     #5
+------------------------------------------------------------------------------
+  Object code produced:
+    000008: 010005
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T00000803000010005   <-- open
+
+LINE   6   LOCCTR 00000B -> 00000F   |          +STA    RESULT
+------------------------------------------------------------------------------
+  Object code produced:
+    00000B: 0F100002
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+
+LINE   7   LOCCTR 00000F -> 000012   |          &LDA    RESULT
+------------------------------------------------------------------------------
+  Object code produced:
+    00000F: 000002
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+
+LINE   8   LOCCTR 000012 -> 000015   |          &STA    DONE
+------------------------------------------------------------------------------
+  Object code produced:
+    000012: 0C0000   dummy zeros, forward reference to DONE
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    ------   no       000012(f6,L8)
+  LITTAB:
+    (empty)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T000012030000C0000   <-- open
+
+LINE   9   LOCCTR 000015 -> 000018   |          ADD     =X'01'
+------------------------------------------------------------------------------
+  Object code produced:
+    000015: 1B2000   dummy zeros, forward reference to =X'01'
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    ------   no       000012(f6,L8)
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       ------   no      000015(f3,L9)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T000012060000C00001B2000   <-- open
+
+LINE  10   LOCCTR 000018 -> 00001B   |          JEQ     DONE
+------------------------------------------------------------------------------
+  Object code produced:
+    000018: 332000   dummy zeros, forward reference to DONE
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ----------------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    ------   no       000012(f6,L8) 000018(f3,L10)
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       ------   no      000015(f3,L9)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T000012090000C00001B2000332000   <-- open
+
+LINE  11   LOCCTR 00001B -> 00001E   |  PTR2    WORD    DONE
+------------------------------------------------------------------------------
+  Object code produced:
+    00001B: 000000   dummy zeros, forward reference to DONE
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ---------------------------------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    ------   no       000012(f6,L8) 000018(f3,L10) 00001B(word,L11)
+    PTR2    00001B   yes      -
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       ------   no      000015(f3,L9)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T0000120C0000C00001B2000332000000000   <-- open
+
+LINE  12   LOCCTR 00001E -> 00001F   |          FLOAT
+------------------------------------------------------------------------------
+  Object code produced:
+    00001E: C0
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ---------------------------------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    ------   no       000012(f6,L8) 000018(f3,L10) 00001B(word,L11)
+    PTR2    00001B   yes      -
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       ------   no      000015(f3,L9)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T0000120D0000C00001B2000332000000000C0   <-- open
+
+LINE  13   LOCCTR 00001F -> 000021   |          CLEAR   X
+------------------------------------------------------------------------------
+  Object code produced:
+    00001F: B410
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ---------------------------------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    ------   no       000012(f6,L8) 000018(f3,L10) 00001B(word,L11)
+    PTR2    00001B   yes      -
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       ------   no      000015(f3,L9)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T0000120F0000C00001B2000332000000000C0B410   <-- open
+
+LINE  14   LOCCTR 000021 -> 000024   |          ADDK    X,5
+------------------------------------------------------------------------------
+  Object code produced:
+    000021: F81005
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ---------------------------------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    ------   no       000012(f6,L8) 000018(f3,L10) 00001B(word,L11)
+    PTR2    00001B   yes      -
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       ------   no      000015(f3,L9)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T000012120000C00001B2000332000000000C0B410F81005   <-- open
+
+LINE  15   LOCCTR 000024 -> 000027   |  DONE    RSUB
+------------------------------------------------------------------------------
+  Object code produced:
+    correction 000012: 0C0024   (DONE, line 8)
+    correction 000018: 332009   (DONE, line 10)
+    correction 00001B: 000024   (DONE, line 11)
+    000024: 4F0000
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    000024   yes      -
+    PTR2    00001B   yes      -
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       ------   no      000015(f3,L9)
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T000012120000C00001B2000332000000000C0B410F81005
+    T0000120300F0C0024
+    T00001803000332009
+    T00001B0303F000024
+    T000024030004F0000   <-- open
+
+LINE  16   LOCCTR 000027 -> 000028   |          LTORG
+------------------------------------------------------------------------------
+  Object code produced:
+    000027: 01   literal =X'01'
+    correction 000015: 1B200F   (=X'01', line 9)
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    000024   yes      -
+    PTR2    00001B   yes      -
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       000027   yes     -
+  Object program so far:
+    HTESTFW000000000000
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T000012120000C00001B2000332000000000C0B410F81005
+    T0000120300F0C0024
+    T00001803000332009
+    T00001B0303F000024
+    T000024040004F000001
+    T000015030001B200F
+
+LINE  17   LOCCTR 000028   |          END     FIRST
+------------------------------------------------------------------------------
+  Object code produced:
+    E record, entry point 000008, program length 000028
+  SYMTAB:
+    Name    Address  Defined  Pending references
+    ------  -------  -------  ------------------
+    MSG     000000   yes      -
+    RESULT  000002   yes      -
+    PTR     000005   yes      -
+    FIRST   000008   yes      -
+    DONE    000024   yes      -
+    PTR2    00001B   yes      -
+  LITTAB:
+    Literal  Length  Address  Placed  Pending references
+    -------  ------  -------  ------  ------------------
+    =X'01'   1       000027   yes     -
+  Object program so far:
+    HTESTFW000000000028
+    T000000020004F4B
+    T0000050303F000002
+    T0000080701F0100050F100002
+    T00000F0300F000002
+    T000012120000C00001B2000332000000000C0B410F81005
+    T0000120300F0C0024
+    T00001803000332009
+    T00001B0303F000024
+    T000024040004F000001
+    T000015030001B200F
+    E000008
+
+==============================================================================
+No errors.

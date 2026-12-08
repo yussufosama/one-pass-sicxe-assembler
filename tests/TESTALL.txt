@@ -1,0 +1,38 @@
+ALL     START   1000
+FIRST   LDA     COUNT       . out of range before R1, fixed by moving COUNT
+        +JSUB   SUBR
+        LDX     =C'EOF'
+        LDT     =X'05'
+        LDCH    =C'EOF'     . same literal text = one entry
+        LTORG
+        RESB    3000        . unlabeled data never moves
+        LDA     COUNT2      . COUNT2 cannot move: this would go out of range
+        STA     BUF,X
+        LDB     @PTR
+        +LDT    #4096
+        +LDA    #COUNT
+        &LDA    COUNT
+        COMPR   A,X
+        SHIFTL  A,4
+        SVC     2
+        TIXR    T
+        SUBK    T,255
+SUBR    LDA     =X'06'
+        &STA    =C'Z'
+        RSUB
+COUNT2  WORD    5
+COUNT   WORD    -1
+BUF     RESW    2
+PTR     WORD    BUF
+. ---------- error cases (each generates no code) ----------
+        ADDK    F,5
+        SUBK    A,300
+        &LDA    #5
+        &LDA    COUNT,X
+        +CLEAR  A
+        FOO     A
+SUBR    LDA     #1
+        BYTE    X'ABC'
+        LDA     MISSING
+        LDT     =X'05'      . backward literal, out of PC-relative range
+        END     FIRST

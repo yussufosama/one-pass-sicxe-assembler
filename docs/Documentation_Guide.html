@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One-Pass SIC/XE Assembler – Documentation Guide</title>
+<style>
+  /* Dark theme. Page margin is 0 so the dark background reaches the paper edge;
+     the body padding (cloned on every printed page) acts as the margin. */
+  @page { size: A4; margin: 0; }
+  :root { --bg:#12151c; --ink:#e3e7f0; --muted:#9aa3b8; --line:#333a4b; --accent:#7ea6ff;
+          --soft:#1c212d; --code:#232a3a; --head:#232a3a;
+          --note-bg:#17213a; --warn:#e8865a; --warn-bg:#2c1f19;
+          --m1:#3a9a70; --m2:#9b63d6; --m3:#d4693a; --m4:#4a76e0; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  html { background:var(--bg); }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color:var(--ink); font-size:10.5pt;
+         line-height:1.45; margin:0; background:var(--bg); padding:16mm 15mm;
+         -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  a { color:var(--accent); }
+  b, strong, th, dt, h1, h2, h3, h4 { color:#f5f7fc; }
+  h1 { font-size:24pt; margin:0 0 4px; letter-spacing:-.3px; }
+  h2 { font-size:15pt; margin:22px 0 8px; padding-bottom:4px; border-bottom:2px solid var(--ink); }
+  h3 { font-size:12pt; margin:16px 0 6px; }
+  h4 { font-size:10.5pt; margin:12px 0 4px; }
+  p { margin:5px 0; }
+  code, pre, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size:9.3pt; }
+  code { background:var(--code); color:#cfe0ff; padding:0 3px; border-radius:3px; }
+  pre code { background:none; padding:0; }
+  pre { background:var(--soft); color:#d6e2fb; border:1px solid var(--line); border-radius:6px; padding:8px 10px;
+        margin:6px 0; white-space:pre-wrap; page-break-inside:avoid; }
+  table { border-collapse:collapse; width:100%; margin:6px 0 10px; page-break-inside:auto; }
+  th, td { border:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  th { background:var(--head); font-weight:600; }
+  td.mono { color:#cfe0ff; }
+  tr { page-break-inside:avoid; }
+  thead { display:table-header-group; break-after:avoid; }
+  td.mono, th.mono { white-space:nowrap; }
+  .cover { padding:60px 0 20px; border-bottom:1px solid var(--line); margin-bottom:10px; }
+  .subtitle { color:var(--muted); font-size:12.5pt; margin-bottom:22px; }
+  .meta td { border:none; padding:2px 12px 2px 0; }
+  .note { border-left:4px solid var(--accent); background:var(--note-bg); padding:6px 10px; margin:8px 0;
+          page-break-inside:avoid; }
+  .warn { border-left:4px solid var(--warn); background:var(--warn-bg); padding:6px 10px; margin:8px 0; }
+  .tag { display:inline-block; color:#fff; font-size:8.5pt; font-weight:600; padding:1px 7px;
+         border-radius:10px; vertical-align:middle; margin-left:6px; }
+  .m1 { background:var(--m1); } .m2 { background:var(--m2); } .m3 { background:var(--m3); } .m4 { background:var(--m4); }
+  .flow { display:flex; gap:6px; align-items:stretch; margin:10px 0; page-break-inside:avoid; }
+  .flow div.box { flex:1; border:1.5px solid var(--accent); background:var(--soft); border-radius:6px; padding:6px; font-size:9pt;
+                  text-align:center; }
+  .flow div.box b { display:block; font-size:9.5pt; margin-bottom:2px; }
+  .flow div.arrow { align-self:center; font-size:14pt; color:var(--muted); }
+  .qa dt { font-weight:600; margin-top:6px; }
+  .qa dd { margin:2px 0 4px 14px; }
+  .pb { page-break-before:always; }
+  .small { font-size:9pt; color:var(--muted); }
+  ul, ol { margin:4px 0 6px 20px; padding:0; }
+  li { margin:2px 0; }
+  .toc li { margin:1px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<div class="cover">
+  <h1>One-Pass SIC/XE Assembler</h1>
+  <div class="subtitle">Documentation guide and submission report · System Programming project</div>
+  <table class="meta">
+    <tr><td><b>Language</b></td><td>Python 3 (standard library only; Tkinter for the GUI)</td></tr>
+    <tr><td><b>Team</b></td><td>Member 1 · Member 2 · Member 3 · Member 4</td></tr>
+    <tr><td><b>Result</b></td><td>The object file for <code>TESTFW.txt</code> is <b>identical</b> to the teacher's <code>TESTFW_obj.txt</code> (checked by an automated test).</td></tr>
+    <tr><td><b>Bonus</b></td><td><b>Assembler Studio</b>: an interactive GUI that replays every step of the assembly with animations (section 11).</td></tr>
+  </table>
+</div>
+
+<h3>Contents</h3>
+<ol class="toc">
+  <li>What the program does and how to run it</li>
+  <li>The big picture: pipeline and data structures</li>
+  <li>Walkthrough of TESTFW.txt, line by line</li>
+  <li>Part 1 – Parser, rearrangement (R1) and GUI <span class="tag m1">Member 1</span></li>
+  <li>Part 2 – Opcode table, encoding (R3) and errors (R8) <span class="tag m2">Member 2</span></li>
+  <li>Part 3 – Tables (R2), forward references (R4) and literals (R5) <span class="tag m3">Member 3</span></li>
+  <li>Part 4 – Object records and mask (R6), trace (R7), main program <span class="tag m4">Member 4</span></li>
+  <li>Design decisions and interpretations</li>
+  <li>Testing</li>
+  <li>Discussion-day plan</li>
+  <li>Bonus: Assembler Studio (interactive GUI)</li>
+</ol>
+
+<!-- ============================================================ 1 -->
+<h2>1. What the program does and how to run it</h2>
+<p>The assembler takes a SIC/XE source file and:</p>
+<ol>
+  <li><b>Rearranges</b> it (R1): moves variable definitions to the top so that most references become backward references, and writes <code>&lt;name&gt;_rearranged.txt</code>.</li>
+  <li><b>Assembles the rearranged source in ONE pass</b>. When a symbol is not known yet, it writes dummy zeros and remembers the reference. When the symbol is defined later, it writes a <i>correction T record</i> with the whole instruction.</li>
+  <li>Writes the <b>object program</b> <code>&lt;name&gt;_obj.txt</code> (H, T, E records with a 3-hex-digit relocation mask) and the <b>trace</b> <code>&lt;name&gt;_trace.txt</code> (state after every line).</li>
+</ol>
+<pre>python main.py TESTFW.txt                  # TESTFW_rearranged.txt, TESTFW_obj.txt, TESTFW_trace.txt
+python main.py TESTFW.txt --tag student    # TESTFW_student_rearranged.txt, ..._obj.txt, ..._trace.txt
+python main.py --gui                       # Assembler Studio (bonus GUI)
+python main.py --gui TESTFW.txt            # same, opens TESTFW.txt
+python main.py --classic TESTFW.txt        # the first, simpler GUI
+python -m unittest discover tests          # run all tests</pre>
+
+<table>
+  <thead><tr><th>File</th><th>What is inside</th><th>Owner</th></tr></thead>
+  <tr><td class="mono"><code>sicxe/parser.py</code></td><td>Splits a line into label / opcode / operand / comment; writes a line back in columns</td><td><span class="tag m1">M1</span></td></tr>
+  <tr><td class="mono"><code>sicxe/rearrange.py</code></td><td>R1: address layout, PC-range check, greedy move, report</td><td><span class="tag m1">M1</span></td></tr>
+  <tr><td class="mono"><code>gui.py</code></td><td>First (classic) GUI</td><td><span class="tag m1">M1</span></td></tr>
+  <tr><td class="mono"><code>studio/theme, animate, widgets, editor</code></td><td>Studio: colours, animations, tooltips, source editor</td><td><span class="tag m1">M1</span></td></tr>
+  <tr><td class="mono"><code>sicxe/optab.py</code></td><td>Opcode table, registers, instruction sizes</td><td><span class="tag m2">M2</span></td></tr>
+  <tr><td class="mono"><code>sicxe/encoder.py</code></td><td>Encodes formats 1–6, WORD, BYTE, literals; operand analysis; error checks</td><td><span class="tag m2">M2</span></td></tr>
+  <tr><td class="mono"><code>sicxe/explain.py</code>, <code>studio/explainer.py</code></td><td>Splits object code into bit fields and explains it</td><td><span class="tag m2">M2</span></td></tr>
+  <tr><td class="mono"><code>sicxe/tables.py</code></td><td>SYMTAB, literal table, forward-reference entries (<code>Ref</code>)</td><td><span class="tag m3">M3</span></td></tr>
+  <tr><td class="mono"><code>sicxe/assembler.py</code></td><td>The one-pass loop: labels, forward references, corrections, literal pools, END</td><td><span class="tag m3">M3</span></td></tr>
+  <tr><td class="mono"><code>sicxe/events.py</code>, <code>studio/symtab_view, overlay</code></td><td>Event trace; animated SYMTAB/LITTAB; resolve arrows</td><td><span class="tag m3">M3</span></td></tr>
+  <tr><td class="mono"><code>sicxe/records.py</code></td><td>H/T/E records, when to cut a T record, the mask</td><td><span class="tag m4">M4</span></td></tr>
+  <tr><td class="mono"><code>sicxe/trace.py</code></td><td>Trace file (R7)</td><td><span class="tag m4">M4</span></td></tr>
+  <tr><td class="mono"><code>main.py</code>, <code>sicxe/__init__.py</code></td><td>Command line and pipeline (rearrange → assemble → write files)</td><td><span class="tag m4">M4</span></td></tr>
+  <tr><td class="mono"><code>studio/app, player, objprog_view, memory_view</code></td><td>Studio main window, step/run/back, object program and memory views, samples</td><td><span class="tag m4">M4</span></td></tr>
+  <tr><td class="mono"><code>tests/</code></td><td>Unit tests, expected output, <code>TESTALL.txt</code> (every feature and every error)</td><td>all</td></tr>
+</table>
+
+<!-- ============================================================ 2 -->
+<h2>2. The big picture</h2>
+<div class="flow">
+  <div class="box"><b>TESTFW.txt</b>source file</div><div class="arrow">→</div>
+  <div class="box"><b>parser.py</b>lines → Line objects</div><div class="arrow">→</div>
+  <div class="box"><b>rearrange.py</b>R1: move variables<br>+ report</div><div class="arrow">→</div>
+  <div class="box"><b>_rearranged.txt</b>written, then parsed again</div><div class="arrow">→</div>
+  <div class="box"><b>assembler.py</b>ONE pass, line by line<br>uses encoder, tables, records</div><div class="arrow">→</div>
+  <div class="box"><b>_obj.txt<br>_trace.txt</b>GUI shows the same snapshots</div>
+</div>
+
+<h4>What happens for one line (assembler.py → <code>assemble_line</code>)</h4>
+<ol>
+  <li>If the line has a <b>label</b>: define it now (address = LOCCTR). If references were waiting for it, <b>flush</b> the open T record and write <b>one correction T record per reference</b>, oldest first.</li>
+  <li><b>Assemble the statement.</b> Known symbol → real code. Unknown symbol or unplaced literal → <b>dummy zeros</b>, and the reference is added to its list.</li>
+  <li><code>LTORG</code>/<code>END</code>: place the literal pool, flush, then write the literal corrections.</li>
+  <li>If the statement has an error: no code, but LOCCTR still advances by the statement's size.</li>
+  <li>Save a <b>snapshot</b> (LOCCTR, code, errors, SYMTAB, LITTAB, records) for the trace and the GUI.</li>
+</ol>
+
+<h4>Main data structures</h4>
+<table>
+  <thead><tr><th>Structure</th><th>Fields</th><th>Where</th></tr></thead>
+  <tr><td>LOCCTR</td><td>one integer, starts at the START value</td><td><code>OnePassAssembler.locctr</code></td></tr>
+  <tr><td>SYMTAB entry (<code>Symbol</code>)</td><td>name, address, defined?, list of <code>Ref</code></td><td><code>tables.py</code></td></tr>
+  <tr><td>LITTAB entry (<code>Literal</code>)</td><td>text, value (bytes) → length, address, placed?, list of <code>Ref</code></td><td><code>tables.py</code></td></tr>
+  <tr><td>Forward reference (<code>Ref</code>)</td><td>address of the instruction, kind (<code>f3</code>/<code>f4</code>/<code>f6</code>/<code>word</code>), source line, opcode, n, i, x. That is enough to <b>rebuild the whole instruction</b> for the correction.</td><td><code>tables.py</code></td></tr>
+  <tr><td>Open T record</td><td>start address + hex code collected so far</td><td><code>ObjectWriter</code> in <code>records.py</code></td></tr>
+</table>
+
+<!-- ============================================================ 3 -->
+<h2 class="pb">3. Walkthrough of TESTFW.txt</h2>
+<p><b>Rearrangement.</b> <code>MSG</code> (BYTE) and <code>RESULT</code> (RESW) are variable definitions and are moved, but they are already just after START, so their addresses do not change. <code>PTR WORD RESULT</code> and <code>PTR2 WORD DONE</code> are never moved because their operand is a label. The rearranged file therefore has the same order as the original.</p>
+
+<table>
+  <thead><tr><th>#</th><th>LOC</th><th>Statement</th><th>Code</th><th>What happens</th></tr></thead>
+  <tr><td>1</td><td class="mono">000000</td><td class="mono">TESTFW START 0</td><td></td><td>LOCCTR = 0. H record gets the name TESTFW (length unknown until END).</td></tr>
+  <tr><td>2</td><td class="mono">000000</td><td class="mono">MSG BYTE C'OK'</td><td class="mono">4F4B</td><td>'O' = 4F, 'K' = 4B. Goes into the open T record.</td></tr>
+  <tr><td>3</td><td class="mono">000002</td><td class="mono">RESULT RESW 1</td><td></td><td>A gap, so the open record is flushed: <b><code>T000000 02 000 4F4B</code></b>. LOCCTR += 3.</td></tr>
+  <tr><td>4</td><td class="mono">000005</td><td class="mono">PTR WORD RESULT</td><td class="mono">000002</td><td>RESULT is known (backward), so the WORD holds a final address: 6 hex digits to relocate, mask <b>03F</b>, and the record is cut: <b><code>T000005 03 03F 000002</code></b>.</td></tr>
+  <tr><td>5</td><td class="mono">000008</td><td class="mono">FIRST LDA #5</td><td class="mono">010005</td><td>Format 3, immediate constant: opcode 00 + n=0,i=1 → 01; b=p=0; disp 005. Relocation bit 0.</td></tr>
+  <tr><td>6</td><td class="mono">00000B</td><td class="mono">+STA RESULT</td><td class="mono">0F100002</td><td>Format 4: 0C + n=i=1 → 0F, e=1, address 00002. Final address, so mask <b>01F</b> and the record is cut: <b><code>T000008 07 01F 010005 0F100002</code></b>.</td></tr>
+  <tr><td>7</td><td class="mono">00000F</td><td class="mono">&amp;LDA RESULT</td><td class="mono">000002</td><td>Format 6: opcode 00 with n=i=0, then the 16-bit address 0002. Mask <b>00F</b>, cut: <b><code>T00000F 03 00F 000002</code></b>.</td></tr>
+  <tr><td>8</td><td class="mono">000012</td><td class="mono">&amp;STA DONE</td><td class="mono">0C0000</td><td>DONE is unknown, so dummy zeros. DONE is added to SYMTAB as undefined, refs = [000012 f6].</td></tr>
+  <tr><td>9</td><td class="mono">000015</td><td class="mono">ADD =X'01'</td><td class="mono">1B2000</td><td>Literal not placed yet: dummy zeros with p=1. LITTAB =X'01', refs = [000015 f3].</td></tr>
+  <tr><td>10</td><td class="mono">000018</td><td class="mono">JEQ DONE</td><td class="mono">332000</td><td>Forward reference: DONE refs += [000018 f3].</td></tr>
+  <tr><td>11</td><td class="mono">00001B</td><td class="mono">PTR2 WORD DONE</td><td class="mono">000000</td><td>Forward reference: DONE refs += [00001B word].</td></tr>
+  <tr><td>12</td><td class="mono">00001E</td><td class="mono">FLOAT</td><td class="mono">C0</td><td>Format 1.</td></tr>
+  <tr><td>13</td><td class="mono">00001F</td><td class="mono">CLEAR X</td><td class="mono">B410</td><td>Format 2, X = register 1.</td></tr>
+  <tr><td>14</td><td class="mono">000021</td><td class="mono">ADDK X,5</td><td class="mono">F81005</td><td>Format 5: F8, register 1 in the high half-byte, 0, constant 05.</td></tr>
+  <tr><td>15</td><td class="mono">000024</td><td class="mono">DONE RSUB</td><td class="mono">4F0000</td><td><b>DONE defined = 000024.</b> Flush the open record <code>T000012 12 000 0C0000…F81005</code> (18 bytes), then the corrections:<br>
+    <code>T000012 03 00F 0C0024</code> (format 6, mask 00F)<br>
+    <code>T000018 03 000 332009</code> (format 3: disp = 24 − (18+3) = 9, mask 000)<br>
+    <code>T00001B 03 03F 000024</code> (WORD, mask 03F)<br>Then RSUB (4C + n=i=1 → 4F0000) starts a new open record.</td></tr>
+  <tr><td>16</td><td class="mono">000027</td><td class="mono">LTORG</td><td class="mono">01</td><td>=X'01' is placed at 000027. Flush <code>T000024 04 000 4F000001</code>, then the correction <code>T000015 03 000 1B200F</code> (disp = 27 − 18 = F).</td></tr>
+  <tr><td>17</td><td class="mono">000028</td><td class="mono">END FIRST</td><td></td><td>No pool left, no undefined symbol. Length = 28 − 0 = <code>000028</code>. Entry = FIRST = <b><code>E000008</code></b>.</td></tr>
+</table>
+<pre>HTESTFW000000000028          T000012120000C00001B2000332000000000C0B410F81005
+T000000020004F4B             T0000120300F0C0024
+T0000050303F000002           T00001803000332009
+T0000080701F0100050F100002   T00001B0303F000024
+T00000F0300F000002           T000024040004F000001
+                             T000015030001B200F
+                             E000008</pre>
+
+<!-- ============================================================ PART 1 -->
+<h2 class="pb">4. Part 1 – Parser, rearrangement and GUI <span class="tag m1">Member 1</span></h2>
+
+<h3>4.1 parser.py: reading a line</h3>
+<p>A <code>Line</code> object has: <code>number, text, label, prefix, mnemonic, operand, comment, is_comment</code>.</p>
+<ul>
+  <li>If the line starts with a space or tab, it has <b>no label</b>. If the first non-blank character is <code>.</code>, the whole line is a comment.</li>
+  <li><code>_tokenize</code> splits on whitespace but keeps quoted text together, so <code>C'A B'</code> stays one token.</li>
+  <li>A leading <code>+</code> or <code>&amp;</code> on the opcode is stored in <code>prefix</code> (format 4 / format 6).</li>
+  <li>Instructions without an operand (<code>RSUB, FLOAT, FIX, NORM, LTORG</code>) never take one, so anything after them is a comment.</li>
+  <li><code>format_line</code> writes a Line back in the TESTFW column layout (label at column 1, opcode at 9, operand at 17). It is used for the rearranged file.</li>
+</ul>
+
+<h3>4.2 rearrange.py: R1</h3>
+<p><b>Which lines are candidates?</b> <code>_is_variable_candidate</code> accepts a <b>labeled</b> RESW, RESB or BYTE, or a labeled WORD whose operand is a <b>decimal number</b>. <code>WORD &lt;label&gt;</code> and unlabeled data are never moved.</p>
+<p><b>How do we know a move is safe?</b> <code>compute_layout(lines)</code> assigns addresses exactly as the assembler will, including the literal pools at LTORG/END. <code>_range_status</code> then checks, for every format 3 instruction that uses a symbol or literal, whether <code>target − (address + 3)</code> is in −2048…2047.</p>
+<p><b>Greedy algorithm</b> (in <code>rearrange</code>):</p>
+<pre>original_status = range status of every format-3 instruction in the ORIGINAL layout
+accepted = []
+for each data definition V (in original order):
+    if V is not a candidate: report why, continue
+    trial = START, accepted + [V], all other lines in original order
+    if some instruction was IN range originally and is OUT of range in trial:
+        V stays; report "prevented by line N: '&lt;instruction&gt;'"
+    else:
+        accepted.append(V)            # V moves
+final = START, accepted variables, the rest</pre>
+<p>Each candidate is tested <b>together with the ones already accepted</b>, so the final layout is always one that was checked. Instructions are never changed to another format, and START, END, the instructions and LTORG keep their order.</p>
+<p><b>Report:</b> <code>report_text</code> prints, for every data definition, MOVED (old → new address) or NOT MOVED with the reason. It appears at the top of the trace and in the GUI.</p>
+<div class="note"><b>Example (tests/TESTALL.txt).</b> <code>COUNT WORD -1</code> moves: <code>FIRST LDA COUNT</code> was out of range before and is in range after. <code>COUNT2 WORD 5</code> does <b>not</b> move: <code>LDA COUNT2</code> sits after a 3000-byte <code>RESB</code> and would be out of range. The report says "prevented by line 9: 'LDA COUNT2'".</div>
+
+<h3>4.3 GUIs: classic and Studio</h3>
+<p>The Studio is described in section 11; Member 1 owns its look (theme, animations, tooltips) and its <b>source editor</b> (<code>studio/editor.py</code>): line numbers, an address column, syntax colours built on <code>parse_line</code>, red dots on error lines, and the ▶ marker for the line being assembled.</p>
+<p>The first, simpler GUI (<code>gui.py</code>, <code>--classic</code>) runs the same pipeline (<code>sicxe.run</code>) and shows the snapshots that the assembler saves for each line. The <b>Step by step</b> tab shows the listing (error lines in red) on the left. On the right it shows the object code made by the selected line, SYMTAB, LITTAB (undefined/unplaced in red), and all records so far: green for records written by this line, blue for the open T record. Other tabs show the R1 report, the rearranged source, the object program and the full trace. Use the arrow keys or the buttons to step through.</p>
+
+<h4>Likely questions for Member 1</h4>
+<dl class="qa">
+  <dt>Why is <code>WORD RESULT</code> not moved?</dt><dd>If the WORD moves above the label it refers to, a backward reference becomes a forward one. The PDF forbids it.</dd>
+  <dt>Why test the range in the original layout first?</dt><dd>The rule only protects instructions that were correct before. An instruction that was already out of range is an error either way.</dd>
+  <dt>Why must <code>compute_layout</code> include literal pools?</dt><dd>Pools take space at LTORG/END. Without them, every address after a pool would be wrong, and so would the range check.</dd>
+  <dt>What are the line numbers in the trace?</dt><dd>Line numbers of the <b>rearranged</b> file, because that is the file the assembler reads. The R1 report uses the original line numbers.</dd>
+</dl>
+
+<!-- ============================================================ PART 2 -->
+<h2 class="pb">5. Part 2 – Opcode table, encoding and errors <span class="tag m2">Member 2</span></h2>
+
+<h3>5.1 optab.py</h3>
+<p><code>OPTAB</code> maps a mnemonic to <code>(opcode, format, operand_style)</code>. It is the standard SIC/XE set without SIO, HIO and TIO, plus <code>ADDK</code> (F8) and <code>SUBK</code> (F9) as format 5. Format "3" means 3, 4 or 6, and the <b>prefix</b> chooses: none → 3, <code>+</code> → 4, <code>&amp;</code> → 6. <code>REGISTERS</code>: A=0 X=1 L=2 B=3 S=4 T=5 F=6 PC=8 SW=9. Format 5 allows only A, X, L, B, S and T. <code>instruction_size</code> gives the byte count.</p>
+
+<h3>5.2 encoder.py: the six formats</h3>
+<table>
+  <thead><tr><th>Format</th><th>Function</th><th>How it is built</th><th>Example</th></tr></thead>
+  <tr><td>1</td><td><code>encode_format1</code></td><td>opcode</td><td><code>FLOAT</code> → C0</td></tr>
+  <tr><td>2</td><td><code>encode_format2</code></td><td>opcode, r1, r2 (SHIFT stores n−1; SVC stores n)</td><td><code>CLEAR X</code> → B410</td></tr>
+  <tr><td>3</td><td><code>encode_format3</code></td><td>(opcode &amp; FC) | n·2 | i, then x b p e, then disp &amp; FFF (two's complement)</td><td><code>JEQ</code> disp 9 → 332009</td></tr>
+  <tr><td>4</td><td><code>encode_format4</code></td><td>like format 3 with e=1 and a 20-bit address</td><td><code>+STA</code> 2 → 0F100002</td></tr>
+  <tr><td>5</td><td><code>encode_format5</code></td><td>full opcode byte, register·16, constant 0…255</td><td><code>ADDK X,5</code> → F81005</td></tr>
+  <tr><td>6</td><td><code>encode_format6</code></td><td>(opcode &amp; FC) with n=i=0, then a 16-bit address (≤ FFFF)</td><td><code>&amp;LDA</code> 1000 → 001000</td></tr>
+  <tr><td>WORD</td><td><code>encode_word</code></td><td>24-bit two's complement</td><td><code>WORD -1</code> → FFFFFF</td></tr>
+  <tr><td>BYTE / literal</td><td><code>byte_constant</code></td><td>C'..' → ASCII bytes, X'..' → hex bytes</td><td><code>C'OK'</code> → 4F4B</td></tr>
+</table>
+<p><b>Why n = i = 0 identifies format 6:</b> SIC compatibility mode is not supported, so every format 3/4 instruction has n or i set. A first byte with both bits 0 can only be format 6.</p>
+<p><code>analyze_operand</code> splits an operand into <code>mode</code> (simple / immediate # / indirect @), <code>indexed</code> (,X), <code>target</code> and <code>kind</code> (symbol / literal / number). <code>pc_relative(target, pc)</code> returns the displacement, or <code>None</code> when it is outside −2048…2047.</p>
+<p><code>statement_size</code> gives the size of any statement. It is used by R1, and also for statements <b>with errors</b>: LOCCTR must still advance by the size the statement would have had.</p>
+
+<h3>5.3 Errors (R8)</h3>
+<p>Every check raises <code>AsmError(message)</code>. The assembler catches it, records <i>(line, message)</i>, prints it on the console, generates no code, and advances LOCCTR by <code>statement_size</code>.</p>
+<table>
+  <thead><tr><th>Error</th><th>Where it is detected</th></tr></thead>
+  <tr><td>Duplicate label</td><td><code>assembler.define_label</code></td></tr>
+  <tr><td>Unknown instruction</td><td><code>assembler._statement</code></td></tr>
+  <tr><td>Bad operand</td><td><code>analyze_operand</code>, <code>encode_format2</code>, <code>parse_int</code>, …</td></tr>
+  <tr><td>Undefined symbol at END</td><td><code>assembler._end</code></td></tr>
+  <tr><td>Format 3 displacement out of range</td><td><code>_format34</code> (backward reference) and <code>write_correction</code> (forward reference)</td></tr>
+  <tr><td>Format 5 register / constant</td><td><code>encode_format5</code></td></tr>
+  <tr><td>Format 6 address &gt; FFFF</td><td><code>encode_format6</code> / <code>write_correction</code></td></tr>
+  <tr><td>,X or # or @ in format 6</td><td><code>assembler._format6</code></td></tr>
+  <tr><td>Prefix on format 1/2/5, or a wrong double prefix (<code>&amp;+LDA</code>)</td><td><code>assembler._instruction</code> / <code>_statement</code></td></tr>
+  <tr><td>Odd number of hex digits in X'…'</td><td><code>byte_constant</code></td></tr>
+</table>
+
+<h4>Likely questions for Member 2</h4>
+<dl class="qa">
+  <dt>How do you build the first byte of format 3?</dt><dd>Take the opcode, clear its two low bits (<code>&amp; 0xFC</code>), then OR in n (bit 1) and i (bit 0). LDA immediate: 00 | 01 = 01.</dd>
+  <dt>How is a negative displacement stored?</dt><dd>As 12-bit two's complement: <code>disp &amp; 0xFFF</code>. For example −6 → FFA.</dd>
+  <dt>Why does an error statement still advance LOCCTR?</dt><dd>So that later addresses are the same as in a correct program (required by R8).</dd>
+  <dt>What size is an unknown instruction?</dt><dd>It cannot be known, so we assume 3 bytes (4 if written with +). See section 8.</dd>
+</dl>
+
+<!-- ============================================================ PART 3 -->
+<h2 class="pb">6. Part 3 – Tables, forward references and literals <span class="tag m3">Member 3</span></h2>
+
+<h3>6.1 tables.py (R2)</h3>
+<p><code>SymbolTable.lookup_or_create(name)</code> adds a symbol as <b>undefined</b> the first time it is referenced. <code>LiteralTable.lookup_or_create(text)</code> creates one entry per literal text: two literals with the same text are one entry, and pool order is order of first use (a Python dict keeps insertion order). <code>rows()</code> gives the table rows for the trace and the GUI.</p>
+
+<h3>6.2 assembler.py: forward references (R4)</h3>
+<p>A symbol is a forward reference if it is not in SYMTAB or not yet defined. In <code>_format34</code>, <code>_format6</code> and <code>_word</code>:</p>
+<ol>
+  <li>The instruction is written <b>with dummy zeros</b>: opcode, n i x bits, p=1 for format 3, e=1 for format 4, address 0. Relocation bit 0.</li>
+  <li>A <code>Ref</code> is appended to the symbol's list (<code>_add_forward_ref</code>).</li>
+</ol>
+<pre>ref = Ref(self.locctr, kind, line.number, opcode, n, i, x)
+code = encode_format3(opcode, n, i, x, 0, 1, 0)     # p = 1, disp = 000
+self.emit(code, 0, "dummy zeros, forward reference to ...")
+self._add_forward_ref(op, ref)</pre>
+<p>When the label is reached (<code>define_label</code>, <b>before</b> its statement is assembled):</p>
+<pre>sym.address, sym.defined = self.locctr, True
+if sym.refs:
+    self.obj.flush()                      # close the open T record
+    for ref in sym.refs:                  # oldest first
+        self.write_correction(ref, sym.address, name)
+    sym.refs = []</pre>
+<p><code>write_correction</code> rebuilds the <b>whole instruction</b> from the <code>Ref</code>. Format 3: disp = target − (ref.addr + 3), and if it is out of range it reports an error and writes no correction. Format 4: 20-bit address. Format 6: address ≤ FFFF, otherwise an error. WORD: 3 bytes. It then calls <code>obj.correction(addr, code, reloc_digits)</code>, which writes a T record of its own that starts at the instruction's address.</p>
+<p>At <b>END</b>, every symbol still undefined is reported with the lines that used it.</p>
+
+<h3>6.3 Literals (R5)</h3>
+<ul>
+  <li>The first reference to a literal is always a forward reference: dummy zeros, and the reference goes on the literal's list. Later references before the pool is placed go on the same list.</li>
+  <li><code>place_literal_pool</code> (at LTORG and END): for each unplaced literal in order of first use, set its address and write its bytes like an ordinary item. Then <b>flush</b>, then the corrections: literal by literal, reference by reference.</li>
+  <li>A reference to a literal whose pool is already placed is a <b>backward</b> reference: <code>_resolve</code> returns the address directly.</li>
+</ul>
+
+<h4>Likely questions for Member 3</h4>
+<dl class="qa">
+  <dt>Why does a <code>Ref</code> store the opcode and n, i, x?</dt><dd>A correction record contains the <b>whole</b> instruction, not only the address, so the instruction must be rebuilt exactly.</dd>
+  <dt>Why flush the open T record before the corrections?</dt><dd>Corrections must come <b>after</b> the dummy bytes in the file, because the loader overwrites the earlier bytes. Flushing first guarantees the dummy record is written first.</dd>
+  <dt>Why is the label defined before its own statement is assembled?</dt><dd>The PDF requires it, and it lets an instruction refer to its own label as a backward reference.</dd>
+  <dt>Does a forward reference cut the T record?</dt><dd>No. The dummy instruction stays in the open record (see <code>T000012…</code>, which holds three dummy instructions). The cut happens when the symbol is defined, before the corrections. This matches the teacher's expected output.</dd>
+</dl>
+
+<!-- ============================================================ PART 4 -->
+<h2 class="pb">7. Part 4 – Object records, mask, trace and main <span class="tag m4">Member 4</span></h2>
+
+<h3>7.1 records.py (R6)</h3>
+<p><code>H</code> + name (6 characters) + start (6 hex) + length (6 hex, 000000 until END). <code>T</code> + start (6) + length (2) + <b>mask (3)</b> + code. <code>E</code> + entry (6).</p>
+<p><b>The open T record is written out (flushed) when:</b></p>
+<ol>
+  <li>the next item does not fit (a T record holds at most 30 bytes), or is not contiguous (a RESW/RESB gap);</li>
+  <li><b>right after an item whose relocation bit is 1</b> (in <code>add</code>, when <code>reloc_digits &gt; 0</code>);</li>
+  <li>before correction records (<code>flush</code> is called by <code>define_label</code> and <code>place_literal_pool</code>).</li>
+</ol>
+<p><b>The mask</b> counts half-bytes (hex digits) <b>from the end</b> of the record. Because the record is cut right after the relocatable item, that item is always last, and the mask is just <i>k</i> ones at the right:</p>
+<pre>def make_mask(reloc_digits):
+    return f"{(1 &lt;&lt; reloc_digits) - 1:03X}"     # 5 -&gt; 01F, 4 -&gt; 00F, 6 -&gt; 03F, 0 -&gt; 000</pre>
+<table>
+  <thead><tr><th>Item</th><th>Relocation</th><th>Mask</th></tr></thead>
+  <tr><td>Format 4 with a known label or placed literal (also <code>#label</code>), and its correction</td><td>last 5 hex digits</td><td>01F</td></tr>
+  <tr><td>Format 6 with a known label or placed literal, and its correction</td><td>last 4 hex digits</td><td>00F</td></tr>
+  <tr><td>WORD with a known label, and its correction</td><td>all 6 hex digits</td><td>03F</td></tr>
+  <tr><td>Formats 1, 2, 3, 5, constants (<code>+LDT #1000</code>, <code>WORD 5</code>), BYTE, literal pool bytes, dummy-zero items, format 3 corrections</td><td>none</td><td>000</td></tr>
+</table>
+<p>Check against the PDF example: <code>T 001003 0B 01F 010005 0F100000 0F101000</code>. The last item is a format 4 with address 01000, so the last 5 digits are marked: 0000 0001 1111 = 01F. This exact case is a unit test.</p>
+
+<h3>7.2 trace.py (R7)</h3>
+<p><code>build_trace</code> prints the R1 report first. Then, for every line of the rearranged source, <code>format_snapshot</code> prints: line number, LOCCTR (→ next LOCCTR), the statement, the object code produced (items, pool bytes, corrections), errors, the full SYMTAB (name, address, defined, pending references), the full LITTAB (text, length, address, placed, pending references), and every H/T record so far, with the open T record marked <code>&lt;-- open</code>. At END it also shows the E record. A pending reference is shown as <code>000012(f6,L8)</code>: address 000012, format 6, source line 8. An error summary closes the file.</p>
+
+<h3>7.3 main.py and sicxe/__init__.py</h3>
+<p><code>run(text)</code>: parse → <code>rearrange</code> → write the rearranged text → <b>parse it again</b> → <code>OnePassAssembler().assemble</code>. <code>run_file</code> writes the three output files. <code>main.py</code> handles the command line (<code>--tag</code>, <code>-o</code>, <code>--gui</code>) and returns exit code 1 if there were errors.</p>
+
+<h4>Likely questions for Member 4</h4>
+<dl class="qa">
+  <dt>Why does the mask only need to describe the last item?</dt><dd>The record is cut right after any relocatable item, so a record can contain at most one, and it is always last.</dd>
+  <dt>Why is a forward-referenced <code>+STA</code> written with mask 000?</dt><dd>Its address field is still dummy zeros, so there is nothing to relocate yet. Its correction record carries mask 01F.</dd>
+  <dt>Why is a format 3 correction mask 000?</dt><dd>PC-relative displacements do not change when the program is loaded at another address.</dd>
+  <dt>Where do the T records in the trace come from?</dt><dd>Each line saves a snapshot of <code>ObjectWriter.all_records()</code>. The trace and the GUI both print those snapshots.</dd>
+</dl>
+
+<!-- ============================================================ 8 -->
+<h2 class="pb">8. Design decisions and interpretations</h2>
+<table>
+  <thead><tr><th>Topic</th><th>Our choice and reason</th></tr></thead>
+  <tr><td>T record cut on a forward reference</td><td>The dummy item stays in the open record. The record is flushed when the symbol is defined, just before the corrections. This is what the expected TESTFW output shows.</td></tr>
+  <tr><td>Maximum T record length</td><td>30 bytes (1E), as in standard SIC/XE.</td></tr>
+  <tr><td>One correction = one T record</td><td>Each correction is a separate record, as R4 says.</td></tr>
+  <tr><td>R1 when several variables interact</td><td>Greedy, in source order: each candidate is tried together with those already accepted (section 4.2).</td></tr>
+  <tr><td>R1 when a move puts an instruction back in range</td><td>Allowed. The rule only forbids in-range → out-of-range.</td></tr>
+  <tr><td>START label</td><td>Program name for the H record. It is not entered in SYMTAB.</td></tr>
+  <tr><td>Numeric operands</td><td>Decimal. <code>LDA #5</code> / <code>+LDT #4096</code> are constants (relocation 0). A numeric memory operand (<code>LDA 100</code>) is a direct address with b=p=0.</td></tr>
+  <tr><td>Size of an unknown instruction</td><td>3 bytes (4 with +), because the real size cannot be known.</td></tr>
+  <tr><td>Literals with # or @</td><td>Bad operand. Literals with ,X are allowed in formats 3/4.</td></tr>
+  <tr><td>Output names</td><td>The teacher's e-mail uses <code>TESTFW_obj.txt</code> etc., and the PDF uses <code>TESTFW_student_obj.txt</code>. Both are produced (<code>--tag student</code>).</td></tr>
+</table>
+
+<!-- ============================================================ 9 -->
+<h2>9. Testing</h2>
+<p><code>python -m unittest discover tests</code> runs 15 tests, all passing:</p>
+<ul>
+  <li><b>TESTFW</b>: our object program equals <code>tests/TESTFW_expected_obj.txt</code> (the teacher's file), with no errors.</li>
+  <li><b>Encoding</b>: the PDF examples (<code>ADDK X,5</code> = F81005, <code>&amp;LDA RESULT</code> at 1000 = 001000), and the format 5, format 6 and odd-hex errors.</li>
+  <li><b>Records</b>: the 01F/00F/03F/000 masks and the PDF example record <code>T0010030B01F…</code>.</li>
+  <li><b>Rearrangement</b>: on <code>TESTALL.txt</code>, COUNT moves, COUNT2 is blocked by <code>LDA COUNT2</code>, and the WORD with a label stays.</li>
+  <li><b>Errors</b>: every R8 error type appears, error lines generate no code, and LOCCTR advances by exactly the sizes of the wrong statements.</li>
+  <li><b>Bug fixes</b> found while building the Studio: a non-ASCII character in <code>C'…'</code> is an error instead of a crash; a negative <code>RESW</code> no longer moves LOCCTR backwards; a duplicate label on <code>LTORG</code> still places the pool; an out-of-range correction is reported on the line that <b>used</b> the symbol; an unclosed quote no longer loses the other fields.</li>
+  <li><b>Events</b>: for TESTFW the event trace has 4 forward references added and 4 resolved, the first correction is <code>T0000120300F0C0024</code>, it ends with the E record, and the state after the last event equals the object program.</li>
+</ul>
+<p><code>tests/TESTALL.txt</code> exercises every format, indexed, indirect and immediate addressing, literal pools at LTORG and END, a backward literal, format 4 <code>#label</code>, R1 moves and blocks, and all error types. All of its records were checked by hand.</p>
+
+<!-- ============================================================ 10 -->
+<h2 class="pb">10. Discussion-day plan</h2>
+<table>
+  <thead><tr><th style="width:16%">Member</th><th style="width:34%">Owns (files)</th><th>Must be able to explain</th></tr></thead>
+  <tr><td><span class="tag m1">Member 1</span></td><td><code>parser.py</code>, <code>rearrange.py</code>, <code>gui.py</code>, studio theme/animate/widgets/editor<br>Requirement <b>R1</b> + bonus GUI</td>
+      <td>How a line is split into fields; what a variable definition is; why WORD &lt;label&gt; is not moved; <code>compute_layout</code> and the PC-range check; the greedy algorithm; reading the rearrangement report; the Studio editor (highlighting, error marks) and how animations work.</td></tr>
+  <tr><td><span class="tag m2">Member 2</span></td><td><code>optab.py</code>, <code>encoder.py</code><br>Requirements <b>R3</b>, <b>R8</b></td>
+      <td>The six formats bit by bit (n i x b p e); how format 5/6 differ; why n=i=0 means format 6; two's complement displacement; BYTE/literal values; every error message and why error lines still advance LOCCTR. Hand-encode <code>+STA RESULT</code>, <code>ADDK X,5</code> and <code>&amp;LDA RESULT</code>. Show the Studio's object code explainer.</td></tr>
+  <tr><td><span class="tag m3">Member 3</span></td><td><code>tables.py</code>, <code>assembler.py</code>, <code>events.py</code>, studio SYMTAB view + arrows<br>Requirements <b>R2</b>, <b>R4</b>, <b>R5</b></td>
+      <td>SYMTAB/LITTAB fields; what a forward reference is; dummy zeros; the reference list (<code>Ref</code>); the define-label → flush → corrections sequence; literal pools at LTORG/END; backward literal references; undefined symbols at END. Walk through lines 8–16 of TESTFW. Explain why the GUI only replays events.</td></tr>
+  <tr><td><span class="tag m4">Member 4</span></td><td><code>records.py</code>, <code>trace.py</code>, <code>main.py</code>, <code>__init__.py</code>, studio app/player/object program/memory<br>Requirements <b>R6</b>, <b>R7</b> + running the program</td>
+      <td>H/T/E format; the three reasons to cut a T record; the half-byte mask (01F/00F/03F/000) and the PDF example; why dummy items have mask 000; trace layout; how to run the program and the tests live; the Studio controls, object program and memory views.</td></tr>
+</table>
+
+<h4>Suggested demo order (about 10 minutes)</h4>
+<ol>
+  <li><b>Member 4</b>: run <code>python main.py TESTFW.txt</code>, show that the object file equals the expected one, and run the tests.</li>
+  <li><b>Member 1</b>: show the rearrangement report (TESTFW, then TESTALL where COUNT2 is blocked), then open the Studio (<code>python main.py --gui</code>) and the <i>R1 report</i> tab.</li>
+  <li><b>Member 2</b>: in the Studio, step (F10) through lines 5–7 and 12–14 and explain each encoding with the explainer panel.</li>
+  <li><b>Member 3</b>: step through lines 8–16 and show the pending SYMTAB/LITTAB entries, then the arrows and the correction records at DONE and LTORG.</li>
+  <li><b>Member 4</b>: explain each T record and its mask in the final object program.</li>
+</ol>
+<div class="warn"><b>Before the discussion</b>, each member should read their own files end to end and at least sections 2 and 3 of this guide. Anyone can be asked about the TESTFW walkthrough. Replace "Member 1–4" with your real names in <code>docs/Documentation_Guide.html</code> and <code>README.md</code>, then regenerate the PDF (see "Regenerating the documentation PDF" in <code>README.md</code>).</div>
+
+<!-- ============================================================ 11 -->
+<h2 class="pb">11. Bonus: Assembler Studio (interactive GUI)</h2>
+<p>Start it with <code>python main.py --gui</code>. It is a teaching tool: it shows <b>every step</b> the one-pass assembler takes, and lets you go forward, back, or play it at a chosen speed.</p>
+
+<h3>11.1 The key idea: the engine records, the GUI replays</h3>
+<p>The GUI never assembles anything itself. While <code>assembler.py</code> works, it appends an <code>Event</code> (<code>sicxe/events.py</code>) for every important step. Each event has a <b>kind</b>, the source <b>line</b>, a one-sentence <b>message</b>, <b>data</b> for the panels, and a <b>state</b> snapshot (LOCCTR, SYMTAB, LITTAB, records) taken just after it. "Step back" simply shows the previous snapshot. Because of this, the GUI always shows exactly what the real assembler did, and the assembler logic exists in one place only.</p>
+<table>
+  <thead><tr><th>Event</th><th>When it is emitted</th></tr></thead>
+  <tr><td class="mono">LINE_READ</td><td>a new source line starts</td></tr>
+  <tr><td class="mono">SYMBOL_DEFINED</td><td>a label gets its address (<code>define_label</code>)</td></tr>
+  <tr><td class="mono">FORWARD_REF_ADDED</td><td>dummy zeros written and a <code>Ref</code> stored</td></tr>
+  <tr><td class="mono">FORWARD_REF_RESOLVED</td><td>a correction T record is written for one stored <code>Ref</code></td></tr>
+  <tr><td class="mono">OBJCODE_GENERATED</td><td>bytes go into the open T record (with the explanation from <code>explain.py</code>)</td></tr>
+  <tr><td class="mono">LITERAL_PLACED</td><td>a literal gets its address at LTORG/END</td></tr>
+  <tr><td class="mono">T_RECORD_OPENED / T_RECORD_CLOSED</td><td>a T record starts / is written out, with the reason (full, gap, relocatable item, before corrections)</td></tr>
+  <tr><td class="mono">LOCCTR_UPDATE, END_RECORD, ERROR</td><td>LOCCTR moves; the E record; an error</td></tr>
+</table>
+<div class="note">There are <b>no M records</b> and no BASE register in this project (PDF R6). Relocation is done by the T record <b>mask</b>, and patching is done by <b>correction T records</b>. The Studio shows exactly these.</div>
+
+<h3>11.2 What is on the screen</h3>
+<table>
+  <thead><tr><th>Panel</th><th>What it shows</th><th>Owner</th></tr></thead>
+  <tr><td>Toolbar</td><td>Open, Save, Reset, ◀ Back, Step ▶, Next line, ▶ Run, End, speed slider, animations on/off, dark/light theme. Status chip with the current event's message, and a progress bar.</td><td><span class="tag m4">M4</span></td></tr>
+  <tr><td>Source editor</td><td>Syntax colours, line numbers, address column, red error dots, ▶ on the current line. Tabs: <i>Source</i>, <i>Assembled order (after R1)</i>, <i>R1 report</i>.</td><td><span class="tag m1">M1</span></td></tr>
+  <tr><td>LOCCTR + SYMTAB/LITTAB</td><td>LOCCTR counts up smoothly. New symbols slide in. <b>Amber "pending"</b> = used but not defined yet; click it to see its list of waiting references. <b>Green "defined"</b> once it has an address.</td><td><span class="tag m3">M3</span></td></tr>
+  <tr><td>Resolve animation</td><td>When a pending label is defined, curved arrows grow from the label to every waiting instruction; the dummy bytes then change to the real ones and flash green.</td><td><span class="tag m3">M3</span></td></tr>
+  <tr><td>Object code explainer</td><td>The code split into fields (opcode, n i x b p e, disp/address, register, constant). Hover or click a field or flag to see what it means. <i>How it was calculated</i> (e.g. TA − PC = disp) and <i>Why this encoding</i>.</td><td><span class="tag m2">M2</span></td></tr>
+  <tr><td>Object program</td><td>H, T, correction (↻) and E records in colours. Dummy bytes are amber, patched (overwritten) bytes are struck through. Hover a field for its meaning; click a byte to jump to its source line.</td><td><span class="tag m4">M4</span></td></tr>
+  <tr><td>Memory</td><td>Memory after loading the records so far, 16 bytes per row. Corrected bytes flash. Click a byte to jump to its line.</td><td><span class="tag m4">M4</span></td></tr>
+  <tr><td>Errors / Summary</td><td>All errors (click one to jump to the line). At the end, a summary card: program length, symbols, literals, forward references resolved, T and correction records, errors.</td><td><span class="tag m4">M4</span></td></tr>
+</table>
+
+<h3>11.3 Controls and samples</h3>
+<table>
+  <thead><tr><th>Key</th><th>Action</th></tr></thead>
+  <tr><td>F10 / Shift+F10</td><td>one event forward / back</td></tr>
+  <tr><td>Ctrl+F10</td><td>jump to the next source line</td></tr>
+  <tr><td>F5 / Esc</td><td>run or pause / pause</td></tr>
+  <tr><td>Ctrl+O / Ctrl+S</td><td>open / save a source file</td></tr>
+</table>
+<p>The <b>Samples</b> menu loads five programs from <code>studio/samples/</code>: the teacher's TESTFW, many forward references, literals and pools, rearrangement (R1), and one with every error type. Editing the source and pressing Reset assembles the new text.</p>
+
+<h4>Likely questions about the Studio</h4>
+<dl class="qa">
+  <dt>Does the GUI have its own copy of the assembler?</dt><dd>No. It calls <code>sicxe.run</code> and replays the event list. The same engine writes <code>_obj.txt</code> and <code>_trace.txt</code>.</dd>
+  <dt>How does "Back" work?</dt><dd>Every event carries a snapshot of the state after it, so going back just redraws the previous snapshot. Nothing is undone.</dd>
+  <dt>Why are some bytes amber and later struck through?</dt><dd>Amber bytes are the dummy zeros of a forward reference. When the label is defined, a correction record writes the real bytes at the same address; the old ones are shown struck through, as the loader would overwrite them.</dd>
+</dl>
+
+</body>
+</html>
